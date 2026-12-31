@@ -561,6 +561,40 @@ nav {
   gap: 15px;
 }
 
+.project-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: min(100%, 420px);
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  color: #9693aa;
+  background: #111322;
+  border: 1px solid #292942;
+  border-radius: 8px;
+}
+
+.project-search input {
+  width: 100%;
+  min-width: 0;
+  color: #f2f1ff;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-size: 12px;
+}
+
+.project-search input::placeholder {
+  color: #77748d;
+}
+
+.project-search-empty {
+  padding: 18px;
+  color: #89869f;
+  text-align: center;
+  font-size: 12px;
+}
+
 .project-card {
   background: #111322;
   border: 1px solid #24253c;

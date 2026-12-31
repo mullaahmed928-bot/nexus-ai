@@ -246,7 +246,11 @@ function App() {
               <span />
               System online
             </div>
-            <button className="icon-button" aria-label="Search">
+            <button
+              className="icon-button"
+              aria-label="Search projects"
+              onClick={() => setActive("My Projects")}
+            >
               <Search size={19} />
             </button>
             <button className="icon-button" aria-label="Notifications">
@@ -494,6 +498,14 @@ function StatCard({ icon: Icon, label, value, detail, color }) {
 }
 
 function ProjectsPage({ projects, storageError, onNewProject, onOpenProject }) {
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredProjects = projects.filter((project) =>
+    `${project.name} ${project.category} ${project.status} ${project.idea || ""}`
+      .toLowerCase()
+      .includes(normalizedQuery)
+  );
+
   return (
     <>
       <section className="welcome-section">
@@ -524,8 +536,18 @@ function ProjectsPage({ projects, storageError, onNewProject, onOpenProject }) {
             <p>{projects.length} projects in your workspace</p>
           </div>
         </div>
+        <label className="project-search">
+          <Search size={17} />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search projects by name, category, or idea"
+            aria-label="Search projects by name, category, or idea"
+          />
+        </label>
         <div className="projects-grid">
-          {projects.map((project) => (
+          {filteredProjects.map((project) => (
             <ProjectCard
               key={project.id || project.name}
               project={project}
@@ -534,6 +556,9 @@ function ProjectsPage({ projects, storageError, onNewProject, onOpenProject }) {
             />
           ))}
         </div>
+        {filteredProjects.length === 0 && (
+          <p className="project-search-empty">No projects match “{query}”.</p>
+        )}
       </section>
 
       <footer>
