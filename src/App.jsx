@@ -178,6 +178,8 @@ function App() {
         <div className="dashboard">
           {active === "AI Analyzer" ? (
             <Analyzer initialIdea={idea} />
+          ) : active === "My Projects" ? (
+            <ProjectsPage onNewProject={() => setActive("AI Analyzer")} />
           ) : (
             <>
 
@@ -316,49 +318,14 @@ function App() {
             </div>
 
             <div className="projects-grid">
-              {projects.map((project) => {
-                const Icon = project.icon;
-                return (
-                  <article className="project-card" key={project.name}>
-                    <div className="project-card-top">
-                      <div className="project-icon">
-                        <Icon size={22} />
-                      </div>
-                      <span className={`project-status ${
-                        project.status === "Completed"
-                          ? "completed"
-                          : project.status === "Planning"
-                          ? "planning"
-                          : ""
-                      }`}>
-                        {project.status}
-                      </span>
-                    </div>
-
-                    <h3>{project.name}</h3>
-                    <p>{project.category}</p>
-
-                    <div className="progress-heading">
-                      <span>Progress</span>
-                      <strong>{project.progress}%</strong>
-                    </div>
-
-                    <div className="progress-track">
-                      <div
-                        className="progress-fill"
-                        style={{ width: `${project.progress}%` }}
-                      />
-                    </div>
-
-                    <button
-                      className="project-open"
-                      onClick={() => setActive("My Projects")}
-                    >
-                      Explore project <ArrowUpRight size={16} />
-                    </button>
-                  </article>
-                );
-              })}
+              {projects.map((project) => (
+                <ProjectCard
+                  key={project.name}
+                  project={project}
+                  showExplore
+                  onExplore={() => setActive("My Projects")}
+                />
+              ))}
             </div>
           </section>
 
@@ -419,6 +386,85 @@ function StatCard({ icon: Icon, label, value, detail, color }) {
       <h2>{value}</h2>
       <small>{detail}</small>
     </div>
+  );
+}
+
+function ProjectsPage({ onNewProject }) {
+  return (
+    <>
+      <section className="welcome-section">
+        <div>
+          <div className="eyebrow">
+            <FolderKanban size={14} />
+            PROJECT WORKSPACE
+          </div>
+          <h1>Your <span>projects.</span></h1>
+          <p>Track progress and revisit the ideas you are building.</p>
+        </div>
+        <button className="primary-button" onClick={onNewProject}>
+          <Plus size={18} />
+          New project
+        </button>
+      </section>
+
+      <section className="projects-section">
+        <div className="section-heading">
+          <div>
+            <h2>Project portfolio</h2>
+            <p>{projects.length} projects in your workspace</p>
+          </div>
+        </div>
+        <div className="projects-grid">
+          {projects.map((project) => (
+            <ProjectCard key={project.name} project={project} />
+          ))}
+        </div>
+      </section>
+
+      <footer>
+        <span>© 2026 NEXUS AI. Built for innovators.</span>
+        <span>Powered by intelligence. Designed for builders.</span>
+      </footer>
+    </>
+  );
+}
+
+function ProjectCard({ project, showExplore = false, onExplore }) {
+  const Icon = project.icon;
+  const statusClass =
+    project.status === "Completed"
+      ? "completed"
+      : project.status === "Planning"
+      ? "planning"
+      : "";
+
+  return (
+    <article className="project-card">
+      <div className="project-card-top">
+        <div className="project-icon">
+          <Icon size={22} />
+        </div>
+        <span className={`project-status ${statusClass}`}>{project.status}</span>
+      </div>
+
+      <h3>{project.name}</h3>
+      <p>{project.category}</p>
+
+      <div className="progress-heading">
+        <span>Progress</span>
+        <strong>{project.progress}%</strong>
+      </div>
+
+      <div className="progress-track">
+        <div className="progress-fill" style={{ width: `${project.progress}%` }} />
+      </div>
+
+      {showExplore && (
+        <button className="project-open" onClick={onExplore}>
+          Explore project <ArrowUpRight size={16} />
+        </button>
+      )}
+    </article>
   );
 }
 
