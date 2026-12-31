@@ -177,7 +177,7 @@ function App() {
 
         <div className="dashboard">
           {active === "AI Analyzer" ? (
-            <Analyzer />
+            <Analyzer initialIdea={idea} />
           ) : (
             <>
 

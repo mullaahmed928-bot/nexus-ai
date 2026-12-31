@@ -14,8 +14,8 @@ import {
 
 import "./Analyzer.css";
 
-export default function Analyzer() {
-  const [idea, setIdea] = useState("");
+export default function Analyzer({ initialIdea = "" }) {
+  const [idea, setIdea] = useState(initialIdea);
   const [category, setCategory] = useState("Artificial Intelligence");
   const [level, setLevel] = useState("Intermediate");
   const [result, setResult] = useState(null);
