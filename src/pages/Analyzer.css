@@ -243,6 +243,27 @@
 .result-heading h2 {
   font: 600 16px 'Space Grotesk', sans-serif;
   color: white;
+  margin: 0;
+}
+
+.save-project-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 9px 12px;
+  color: white;
+  background: #6845c2;
+  border: 1px solid #8b6ce0;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.save-project-button:disabled {
+  cursor: default;
+  color: #c7c3dc;
+  background: #252238;
+  border-color: #40395a;
 }
 
 .blueprint-grid {
@@ -307,6 +328,14 @@
   .blueprint-grid,
   .technology-stack {
     grid-template-columns: 1fr;
+  }
+
+  .result-heading {
+    flex-wrap: wrap;
+  }
+
+  .save-project-button {
+    margin-left: 0;
   }
 
   .analyzer-heading h1 {

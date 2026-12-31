@@ -9,18 +9,47 @@ import {
   Code2,
   Cloud,
   Target,
-  AlertCircle
+  AlertCircle,
+  FolderKanban
 } from "lucide-react";
 
 import "./Analyzer.css";
 
-export default function Analyzer({ initialIdea = "" }) {
+export default function Analyzer({
+  initialIdea = "",
+  initialCategory = "Artificial Intelligence",
+  initialLevel = "Intermediate",
+  initialResult = null,
+  onSaveProject
+}) {
   const [idea, setIdea] = useState(initialIdea);
-  const [category, setCategory] = useState("Artificial Intelligence");
-  const [level, setLevel] = useState("Intermediate");
-  const [result, setResult] = useState(null);
+  const [category, setCategory] = useState(initialCategory);
+  const [level, setLevel] = useState(initialLevel);
+  const [result, setResult] = useState(initialResult);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(Boolean(initialResult));
+  const [saveError, setSaveError] = useState("");
+
+  function resetResult() {
+    setResult(null);
+    setSaved(false);
+    setSaveError("");
+  }
+
+  function saveAnalysis() {
+    try {
+      if (typeof onSaveProject !== "function") {
+        throw new Error("Project saving is not available.");
+      }
+
+      onSaveProject({ idea, category, level, blueprint: result });
+      setSaved(true);
+      setSaveError("");
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Project could not be saved.");
+    }
+  }
 
   async function analyzeProject(e) {
     e.preventDefault();
@@ -40,6 +69,8 @@ export default function Analyzer({ initialIdea = "" }) {
     setLoading(true);
     setError("");
     setResult(null);
+    setSaved(false);
+    setSaveError("");
 
     try {
       const response = await fetch(apiUrl, {
@@ -114,7 +145,10 @@ export default function Analyzer({ initialIdea = "" }) {
           <textarea
             id="project-idea"
             value={idea}
-            onChange={(e) => setIdea(e.target.value)}
+            onChange={(e) => {
+              setIdea(e.target.value);
+              resetResult();
+            }}
             placeholder="Example: I want to build an AI-powered platform that helps students find internships based on their skills, interests and career goals..."
             rows={7}
             maxLength={3000}
@@ -131,7 +165,10 @@ export default function Analyzer({ initialIdea = "" }) {
           <select
             id="category"
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              resetResult();
+            }}
           >
             <option>Artificial Intelligence</option>
             <option>Web Development</option>
@@ -149,7 +186,10 @@ export default function Analyzer({ initialIdea = "" }) {
           <select
             id="level"
             value={level}
-            onChange={(e) => setLevel(e.target.value)}
+            onChange={(e) => {
+              setLevel(e.target.value);
+              resetResult();
+            }}
           >
             <option>Beginner</option>
             <option>Intermediate</option>
@@ -245,6 +285,15 @@ export default function Analyzer({ initialIdea = "" }) {
           <div className="result-heading">
             <Sparkles size={22} />
             <h2>Your AI-generated project blueprint</h2>
+            <button
+              className="save-project-button"
+              type="button"
+              onClick={saveAnalysis}
+              disabled={saved}
+            >
+              <FolderKanban size={16} />
+              {saved ? "Saved to My Projects" : "Save to My Projects"}
+            </button>
           </div>
 
           <div className="blueprint-grid">
@@ -289,6 +338,13 @@ export default function Analyzer({ initialIdea = "" }) {
             <ResultList title="Risks and mitigations" items={result.risks} />
             <ResultList title="MVP features" items={result.mvpFeatures} />
           </div>
+
+          {saveError && (
+            <div className="analyzer-error" role="alert">
+              <AlertCircle size={18} />
+              {saveError}
+            </div>
+          )}
         </section>
       )}
 

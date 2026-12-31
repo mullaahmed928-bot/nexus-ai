@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  AlertCircle,
   LayoutDashboard,
   Sparkles,
   FolderKanban,
@@ -48,10 +49,45 @@ const projects = [
   }
 ];
 
+const savedProjectsKey = "nexus-ai.saved-projects";
+
+function readSavedProjects() {
+  try {
+    const stored = window.localStorage.getItem(savedProjectsKey);
+    if (!stored) return { projects: [], loadError: "", writeError: "" };
+
+    const savedProjects = JSON.parse(stored);
+    if (
+      !Array.isArray(savedProjects) ||
+      savedProjects.some((project) =>
+        !project ||
+        typeof project.id !== "string" ||
+        typeof project.name !== "string" ||
+        !project.blueprint ||
+        typeof project.blueprint !== "object"
+      )
+    ) {
+      throw new Error("Saved project data has an unexpected format.");
+    }
+
+    return { projects: savedProjects, loadError: "", writeError: "" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown storage error.";
+    return {
+      projects: [],
+      loadError: `Saved projects could not be loaded: ${message}`,
+      writeError: ""
+    };
+  }
+}
+
 function App() {
   const [active, setActive] = useState("Overview");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [idea, setIdea] = useState("");
+  const [savedProjectState, setSavedProjectState] = useState(readSavedProjects);
+  const [projectToOpen, setProjectToOpen] = useState(null);
+  const allProjects = [...savedProjectState.projects, ...projects];
 
   const navigation = [
     { label: "Overview", icon: LayoutDashboard },
@@ -64,8 +100,52 @@ function App() {
 
   const analyzeIdea = () => {
     if (!idea.trim()) return;
+    setProjectToOpen(null);
     setActive("AI Analyzer");
   };
+
+  function saveProject({ idea: projectIdea, category, level, blueprint }) {
+    if (savedProjectState.loadError) {
+      throw new Error(savedProjectState.loadError);
+    }
+
+    const firstSentence = projectIdea.trim().split(/[.!?\r\n]/)[0].trim();
+    const project = {
+      id: window.crypto.randomUUID(),
+      name: firstSentence.length > 60
+        ? `${firstSentence.slice(0, 57).trimEnd()}...`
+        : firstSentence || "New project",
+      category,
+      level,
+      idea: projectIdea.trim(),
+      blueprint,
+      status: "Planning",
+      progress: 0,
+      iconName: "BrainCircuit",
+      createdAt: new Date().toISOString()
+    };
+    const nextProjects = [project, ...savedProjectState.projects];
+
+    try {
+      window.localStorage.setItem(savedProjectsKey, JSON.stringify(nextProjects));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown storage error.";
+      const writeError = `Project could not be saved in this browser: ${message}`;
+      setSavedProjectState((current) => ({ ...current, writeError }));
+      throw new Error(writeError, { cause: error });
+    }
+
+    setSavedProjectState({
+      projects: nextProjects,
+      loadError: "",
+      writeError: ""
+    });
+  }
+
+  function openSavedProject(project) {
+    setProjectToOpen(project);
+    setActive("AI Analyzer");
+  }
 
   return (
     <div className="app-shell">
@@ -115,6 +195,7 @@ function App() {
                   active === item.label ? "active" : ""
                 }`}
                 onClick={() => {
+                  if (item.label === "AI Analyzer") setProjectToOpen(null);
                   setActive(item.label);
                   setMobileMenu(false);
                 }}
@@ -177,9 +258,23 @@ function App() {
 
         <div className="dashboard">
           {active === "AI Analyzer" ? (
-            <Analyzer initialIdea={idea} />
+            <Analyzer
+              initialIdea={projectToOpen ? projectToOpen.idea : idea}
+              initialCategory={projectToOpen ? projectToOpen.category : "Artificial Intelligence"}
+              initialLevel={projectToOpen ? projectToOpen.level : "Intermediate"}
+              initialResult={projectToOpen ? projectToOpen.blueprint : null}
+              onSaveProject={saveProject}
+            />
           ) : active === "My Projects" ? (
-            <ProjectsPage onNewProject={() => setActive("AI Analyzer")} />
+            <ProjectsPage
+              projects={allProjects}
+              storageError={savedProjectState.loadError || savedProjectState.writeError}
+              onNewProject={() => {
+                setProjectToOpen(null);
+                setActive("AI Analyzer");
+              }}
+              onOpenProject={openSavedProject}
+            />
           ) : (
             <>
 
@@ -276,14 +371,14 @@ function App() {
             <StatCard
               icon={FolderKanban}
               label="Total Projects"
-              value="03"
+              value={String(allProjects.length).padStart(2, "0")}
               detail="Your project portfolio"
               color="purple"
             />
             <StatCard
               icon={Zap}
               label="Completed"
-              value="01"
+              value={String(allProjects.filter((project) => project.status === "Completed").length).padStart(2, "0")}
               detail="Successfully completed"
               color="blue"
             />
@@ -318,9 +413,9 @@ function App() {
             </div>
 
             <div className="projects-grid">
-              {projects.map((project) => (
+              {allProjects.slice(0, 3).map((project) => (
                 <ProjectCard
-                  key={project.name}
+                  key={project.id || project.name}
                   project={project}
                   showExplore
                   onExplore={() => setActive("My Projects")}
@@ -389,7 +484,7 @@ function StatCard({ icon: Icon, label, value, detail, color }) {
   );
 }
 
-function ProjectsPage({ onNewProject }) {
+function ProjectsPage({ projects, storageError, onNewProject, onOpenProject }) {
   return (
     <>
       <section className="welcome-section">
@@ -399,7 +494,7 @@ function ProjectsPage({ onNewProject }) {
             PROJECT WORKSPACE
           </div>
           <h1>Your <span>projects.</span></h1>
-          <p>Track progress and revisit the ideas you are building.</p>
+          <p>Track progress and revisit ideas saved in this browser.</p>
         </div>
         <button className="primary-button" onClick={onNewProject}>
           <Plus size={18} />
@@ -408,6 +503,12 @@ function ProjectsPage({ onNewProject }) {
       </section>
 
       <section className="projects-section">
+        {storageError && (
+          <div className="analyzer-error" role="alert">
+            <AlertCircle size={18} />
+            {storageError}
+          </div>
+        )}
         <div className="section-heading">
           <div>
             <h2>Project portfolio</h2>
@@ -416,7 +517,12 @@ function ProjectsPage({ onNewProject }) {
         </div>
         <div className="projects-grid">
           {projects.map((project) => (
-            <ProjectCard key={project.name} project={project} />
+            <ProjectCard
+              key={project.id || project.name}
+              project={project}
+              showExplore={Boolean(project.blueprint)}
+              onExplore={() => onOpenProject(project)}
+            />
           ))}
         </div>
       </section>
@@ -430,7 +536,8 @@ function ProjectsPage({ onNewProject }) {
 }
 
 function ProjectCard({ project, showExplore = false, onExplore }) {
-  const Icon = project.icon;
+  const icons = { BrainCircuit, Cloud, Code2 };
+  const Icon = project.icon || icons[project.iconName] || BrainCircuit;
   const statusClass =
     project.status === "Completed"
       ? "completed"
@@ -461,7 +568,8 @@ function ProjectCard({ project, showExplore = false, onExplore }) {
 
       {showExplore && (
         <button className="project-open" onClick={onExplore}>
-          Explore project <ArrowUpRight size={16} />
+          {project.blueprint ? "View blueprint" : "Explore project"}
+          <ArrowUpRight size={16} />
         </button>
       )}
     </article>
