@@ -1,0 +1,250 @@
+
+import { useState } from "react";
+import {
+  Sparkles,
+  BrainCircuit,
+  ArrowRight,
+  LoaderCircle,
+  Lightbulb,
+  Code2,
+  Cloud,
+  Target,
+  AlertCircle
+} from "lucide-react";
+
+import "./Analyzer.css";
+
+export default function Analyzer() {
+  const [idea, setIdea] = useState("");
+  const [category, setCategory] = useState("Artificial Intelligence");
+  const [level, setLevel] = useState("Intermediate");
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function analyzeProject(e) {
+    e.preventDefault();
+
+    if (!idea.trim()) {
+      setError("Please describe your project idea first.");
+      return;
+    }
+
+    const apiUrl = import.meta.env.VITE_API_URL;
+
+    if (!apiUrl) {
+      setError(
+        "AI backend is not connected yet. We'll connect Amazon Bedrock in the next step."
+      );
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setResult(null);
+
+    try {
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          idea,
+          category,
+          level
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("AI analysis request failed.");
+      }
+
+      const data = await response.json();
+      setResult(data);
+    } catch (err) {
+      setError(err.message || "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="analyzer-page">
+
+      <div className="analyzer-heading">
+        <div>
+          <div className="analyzer-eyebrow">
+            <Sparkles size={15} />
+            NEXUS INTELLIGENCE ENGINE
+          </div>
+
+          <h1>AI Project <span>Analyzer</span></h1>
+
+          <p>
+            Give your idea a direction. Let AI transform it
+            into a structured development blueprint.
+          </p>
+        </div>
+
+        <div className="analyzer-symbol">
+          <BrainCircuit size={42} />
+        </div>
+      </div>
+
+      <div className="analyzer-layout">
+
+        <form className="analyzer-form" onSubmit={analyzeProject}>
+
+          <div className="form-heading">
+            <Lightbulb size={20} />
+            <h2>Tell us about your idea</h2>
+          </div>
+
+          <label htmlFor="project-idea">
+            Project description
+          </label>
+
+          <textarea
+            id="project-idea"
+            value={idea}
+            onChange={(e) => setIdea(e.target.value)}
+            placeholder="Example: I want to build an AI-powered platform that helps students find internships based on their skills, interests and career goals..."
+            rows={7}
+            maxLength={3000}
+          />
+
+          <div className="character-count">
+            {idea.length}/3000 characters
+          </div>
+
+          <label htmlFor="category">
+            Project category
+          </label>
+
+          <select
+            id="category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option>Artificial Intelligence</option>
+            <option>Web Development</option>
+            <option>Cloud Computing</option>
+            <option>Cybersecurity</option>
+            <option>Data Analytics</option>
+            <option>Internet of Things</option>
+            <option>Other</option>
+          </select>
+
+          <label htmlFor="level">
+            Development experience
+          </label>
+
+          <select
+            id="level"
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+          >
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+          </select>
+
+          {error && (
+            <div className="analyzer-error">
+              <AlertCircle size={18} />
+              {error}
+            </div>
+          )}
+
+          <button
+            className="analyze-button"
+            type="submit"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <LoaderCircle className="spin" size={19} />
+                Analyzing your idea...
+              </>
+            ) : (
+              <>
+                <Sparkles size={19} />
+                Generate AI Analysis
+                <ArrowRight size={18} />
+              </>
+            )}
+          </button>
+
+          <p className="privacy-note">
+            <Cloud size={14} />
+            AI processing will use our secure AWS backend.
+          </p>
+
+        </form>
+
+        <aside className="analyzer-info">
+
+          <div className="info-header">
+            <BrainCircuit size={23} />
+            <h3>What you'll discover</h3>
+          </div>
+
+          <div className="analysis-item">
+            <div><Target size={19} /></div>
+            <section>
+              <h4>Problem & Solution</h4>
+              <p>Understand the problem and identify a practical solution.</p>
+            </section>
+          </div>
+
+          <div className="analysis-item">
+            <div><Code2 size={19} /></div>
+            <section>
+              <h4>Technology Stack</h4>
+              <p>Discover suitable programming languages and frameworks.</p>
+            </section>
+          </div>
+
+          <div className="analysis-item">
+            <div><Cloud size={19} /></div>
+            <section>
+              <h4>Cloud Architecture</h4>
+              <p>Explore AWS services suitable for your application.</p>
+            </section>
+          </div>
+
+          <div className="analysis-item">
+            <div><Lightbulb size={19} /></div>
+            <section>
+              <h4>Development Strategy</h4>
+              <p>Get a structured plan to turn your idea into a product.</p>
+            </section>
+          </div>
+
+          <div className="analyzer-tip">
+            <Sparkles size={17} />
+            <p>
+              <strong>Pro tip:</strong> Describe who will use
+              your application and what problem it solves.
+              More context leads to more useful analysis.
+            </p>
+          </div>
+
+        </aside>
+      </div>
+
+      {result && (
+        <section className="analysis-results">
+          <div className="result-heading">
+            <Sparkles size={22} />
+            <h2>Your AI-generated project blueprint</h2>
+          </div>
+
+          <pre>{JSON.stringify(result, null, 2)}</pre>
+        </section>
+      )}
+
+    </div>
+  );
+}
