@@ -25,30 +25,6 @@ import {
 import Analyzer from "./pages/Analyzer";
 import "./App.css";
 
-const projects = [
-  {
-    name: "Smart Waste Management",
-    category: "Artificial Intelligence",
-    status: "In progress",
-    progress: 72,
-    icon: BrainCircuit
-  },
-  {
-    name: "Cloud Expense Tracker",
-    category: "Cloud Computing",
-    status: "Planning",
-    progress: 35,
-    icon: Cloud
-  },
-  {
-    name: "Student Connect Platform",
-    category: "Web Development",
-    status: "Completed",
-    progress: 100,
-    icon: Code2
-  }
-];
-
 const savedProjectsKey = "nexus-ai.saved-projects";
 
 function readSavedProjects() {
@@ -87,7 +63,8 @@ function App() {
   const [idea, setIdea] = useState("");
   const [savedProjectState, setSavedProjectState] = useState(readSavedProjects);
   const [projectToOpen, setProjectToOpen] = useState(null);
-  const allProjects = [...savedProjectState.projects, ...projects];
+  const allProjects = savedProjectState.projects;
+  const analysisCount = allProjects.filter((project) => project.blueprint).length;
 
   const navigation = [
     { label: "Overview", icon: LayoutDashboard },
@@ -398,15 +375,15 @@ function App() {
             <StatCard
               icon={BrainCircuit}
               label="AI Analyses"
-              value="12"
+              value={String(analysisCount).padStart(2, "0")}
               detail="Project insights generated"
               color="pink"
             />
             <StatCard
               icon={Clock3}
               label="Build Activity"
-              value="Active"
-              detail="Keep moving forward"
+              value={allProjects.length > 0 ? "Started" : "None"}
+              detail={allProjects.length > 0 ? "Projects saved in this browser" : "No saved projects yet"}
               color="green"
             />
           </section>
@@ -425,16 +402,28 @@ function App() {
               </button>
             </div>
 
-            <div className="projects-grid">
-              {allProjects.slice(0, 3).map((project) => (
-                <ProjectCard
-                  key={project.id || project.name}
-                  project={project}
-                  showExplore
-                  onExplore={() => setActive("My Projects")}
-                />
-              ))}
-            </div>
+            {allProjects.length > 0 ? (
+              <div className="projects-grid">
+                {allProjects.slice(0, 3).map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    showExplore
+                    onExplore={() => setActive("My Projects")}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="insights-empty-state">
+                <FolderKanban size={28} />
+                <h2>No saved projects yet</h2>
+                <p>Analyze and save an idea to start building your project portfolio.</p>
+                <button className="primary-button" onClick={() => setActive("AI Analyzer")}>
+                  <Sparkles size={17} />
+                  Start with an idea
+                </button>
+              </div>
+            )}
           </section>
 
           <section className="bottom-grid">
@@ -530,34 +519,48 @@ function ProjectsPage({ projects, storageError, onNewProject, onOpenProject }) {
             {storageError}
           </div>
         )}
-        <div className="section-heading">
-          <div>
-            <h2>Project portfolio</h2>
-            <p>{projects.length} projects in your workspace</p>
+        {projects.length > 0 ? (
+          <>
+            <div className="section-heading">
+              <div>
+                <h2>Project portfolio</h2>
+                <p>{projects.length} projects in your workspace</p>
+              </div>
+            </div>
+            <label className="project-search">
+              <Search size={17} />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search projects by name, category, or idea"
+                aria-label="Search projects by name, category, or idea"
+              />
+            </label>
+            <div className="projects-grid">
+              {filteredProjects.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  showExplore
+                  onExplore={() => onOpenProject(project)}
+                />
+              ))}
+            </div>
+            {filteredProjects.length === 0 && (
+              <p className="project-search-empty">No projects match “{query}”.</p>
+            )}
+          </>
+        ) : (
+          <div className="insights-empty-state">
+            <FolderKanban size={28} />
+            <h2>No saved projects yet</h2>
+            <p>Analyze and save a project to see it in your portfolio.</p>
+            <button className="primary-button" onClick={onNewProject}>
+              <Plus size={18} />
+              Create your first project
+            </button>
           </div>
-        </div>
-        <label className="project-search">
-          <Search size={17} />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search projects by name, category, or idea"
-            aria-label="Search projects by name, category, or idea"
-          />
-        </label>
-        <div className="projects-grid">
-          {filteredProjects.map((project) => (
-            <ProjectCard
-              key={project.id || project.name}
-              project={project}
-              showExplore={Boolean(project.blueprint)}
-              onExplore={() => onOpenProject(project)}
-            />
-          ))}
-        </div>
-        {filteredProjects.length === 0 && (
-          <p className="project-search-empty">No projects match “{query}”.</p>
         )}
       </section>
 
