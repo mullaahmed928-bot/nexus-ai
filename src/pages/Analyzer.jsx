@@ -33,9 +33,7 @@ export default function Analyzer({ initialIdea = "" }) {
     const apiUrl = import.meta.env.VITE_API_URL;
 
     if (!apiUrl) {
-      setError(
-        "AI backend is not connected yet. We'll connect Amazon Bedrock in the next step."
-      );
+      setError("AI backend URL is missing. Set VITE_API_URL in your .env file and restart the dev server.");
       return;
     }
 
@@ -56,14 +54,22 @@ export default function Analyzer({ initialIdea = "" }) {
         })
       });
 
+      const data = await response.json().catch(() => null);
+
       if (!response.ok) {
-        throw new Error("AI analysis request failed.");
+        throw new Error(
+          (data && (data.message || data.error)) ||
+            `AI analysis failed (HTTP ${response.status}).`
+        );
       }
 
-      const data = await response.json();
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("The AI backend returned an invalid response.");
+      }
+
       setResult(data);
     } catch (err) {
-      setError(err.message || "Something went wrong.");
+      setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setLoading(false);
     }
