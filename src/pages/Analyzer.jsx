@@ -241,10 +241,66 @@ export default function Analyzer({ initialIdea = "" }) {
             <h2>Your AI-generated project blueprint</h2>
           </div>
 
-          <pre>{JSON.stringify(result, null, 2)}</pre>
+          <div className="blueprint-grid">
+            {typeof result.problem === "string" && (
+              <article className="blueprint-card">
+                <h3>Problem</h3>
+                <p>{result.problem}</p>
+              </article>
+            )}
+
+            {typeof result.solution === "string" && (
+              <article className="blueprint-card">
+                <h3>Proposed solution</h3>
+                <p>{result.solution}</p>
+              </article>
+            )}
+
+            <ResultList title="Target users" items={result.targetUsers} />
+
+            {result.technologyStack &&
+              typeof result.technologyStack === "object" &&
+              !Array.isArray(result.technologyStack) && (
+                <article className="blueprint-card">
+                  <h3>Technology stack</h3>
+                  <div className="technology-stack">
+                    {Object.entries(result.technologyStack)
+                      .filter(([, items]) => Array.isArray(items) && items.length > 0)
+                      .map(([area, items]) => (
+                        <div className="technology-group" key={area}>
+                          <h4>{area.replace(/([A-Z])/g, " $1")}</h4>
+                          <ul>
+                            {items.map((item) => <li key={item}>{item}</li>)}
+                          </ul>
+                        </div>
+                      ))}
+                  </div>
+                </article>
+              )}
+
+            <ResultList title="Cloud architecture" items={result.cloudArchitecture} />
+            <ResultList title="Development strategy" items={result.developmentStrategy} />
+            <ResultList title="Risks and mitigations" items={result.risks} />
+            <ResultList title="MVP features" items={result.mvpFeatures} />
+          </div>
         </section>
       )}
 
     </div>
+  );
+}
+
+function ResultList({ title, items }) {
+  if (!Array.isArray(items) || items.length === 0) return null;
+
+  return (
+    <article className="blueprint-card">
+      <h3>{title}</h3>
+      <ul>
+        {items.map((item, index) => (
+          <li key={`${title}-${index}`}>{item}</li>
+        ))}
+      </ul>
+    </article>
   );
 }
