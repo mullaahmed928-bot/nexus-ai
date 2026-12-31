@@ -21,6 +21,7 @@ import {
   X
 } from "lucide-react";
 
+import Analyzer from "./pages/Analyzer";
 import "./App.css";
 
 const projects = [
@@ -175,6 +176,10 @@ function App() {
         </header>
 
         <div className="dashboard">
+          {active === "AI Analyzer" ? (
+            <Analyzer />
+          ) : (
+            <>
 
           <section className="welcome-section">
             <div>
@@ -395,6 +400,8 @@ function App() {
             <span>© 2026 NEXUS AI. Built for innovators.</span>
             <span>Powered by intelligence. Designed for builders.</span>
           </footer>
+            </>
+          )}
 
         </div>
       </main>
