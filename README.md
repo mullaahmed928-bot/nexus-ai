@@ -1,40 +1,93 @@
-# React + Vite
+# Nexus AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Nexus AI turns a software idea into a structured project blueprint with Amazon Bedrock. It includes a React dashboard for creating and exploring projects, plus an AWS Lambda API for AI analysis.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Generate a blueprint with a problem statement, solution, target users, technology stack, AWS architecture, implementation roadmap, risks, and MVP features.
+- Save and reopen analyzed projects in the browser.
+- Explore saved blueprints in Architecture, Roadmap, and Risk Radar.
+- Search projects by name, category, status, or idea.
 
-## React Compiler
+Saved projects use browser `localStorage`; they are not synced between browsers or devices.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Architecture
 
-## Expanding the ESLint configuration
+```mermaid
+flowchart LR
+  User --> Web["React + Vite frontend"]
+  Web -->|POST /analyze| API["Amazon API Gateway HTTP API"]
+  API --> Lambda["AWS Lambda"]
+  Lambda --> Bedrock["Amazon Bedrock Converse API"]
+  Web -->|Save projects| Local["Browser localStorage"]
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Technology
 
-## Nexus AI backend
+- Frontend: React and Vite
+- Backend: AWS Lambda on Node.js 24
+- API: Amazon API Gateway HTTP API
+- AI: Amazon Bedrock Converse API
+- Infrastructure: AWS SAM
+- Selected AWS Region: `ap-south-1`
 
-The backend uses AWS SAM, API Gateway, and Amazon Bedrock.
+## Run locally
 
-1. Configure AWS credentials:
-   ```powershell
-   aws login
-   ```
-2. In Amazon Bedrock, enable access to the model configured in `template.yaml` for `eu-north-1`.
-3. Build and deploy:
-   ```powershell
-   sam build --template template.yaml
-   sam deploy --config-file samconfig.toml
-   ```
-4. Copy the `AnalyzeEndpoint` output into `.env`:
-   ```text
-   VITE_API_URL=https://YOUR_API_ID.execute-api.ap-south-1.amazonaws.com/analyze
-   ```
-5. Start or build the frontend:
-   ```powershell
-   npm.cmd run dev
-   npm.cmd run build
-   ```
+Prerequisites: Node.js and npm.
+
+```powershell
+npm.cmd install
+npm.cmd run dev
+```
+
+The frontend can run without the AI backend, but AI analysis requires `VITE_API_URL` to point to a deployed API endpoint. Create a local `.env.local` file (ignored by Git) containing:
+
+```text
+VITE_API_URL=https://YOUR_API_ID.execute-api.ap-south-1.amazonaws.com/analyze
+```
+
+Restart the Vite server after changing environment variables.
+
+## Deploy the backend
+
+Prerequisites:
+
+- AWS CLI configured for the AWS project and selected Region `ap-south-1`.
+- AWS SAM CLI.
+- Access to AWS CloudFormation, S3, Lambda, and API Gateway in the project.
+- Access to the model configured in `template.yaml` in Amazon Bedrock for `ap-south-1`.
+
+Build and deploy the SAM application from the repository root:
+
+```powershell
+sam build --template-file template.yaml
+sam deploy --config-file samconfig.toml
+```
+
+The SAM configuration sets the stack name to `nexus-ai` and Region to `ap-south-1`. After a successful deployment, retrieve the analysis endpoint:
+
+```powershell
+aws cloudformation describe-stacks --stack-name nexus-ai --region ap-south-1 --query "Stacks[0].Outputs[?OutputKey=='AnalyzeEndpoint'].OutputValue" --output text
+```
+
+Set the returned URL as `VITE_API_URL` in `.env.local`, then build the frontend:
+
+```powershell
+npm.cmd run build
+```
+
+The production frontend files are generated in `dist/`. This repository does not currently configure frontend hosting; publish `dist/` to an AWS hosting service to make the website publicly accessible. A successful local build does not deploy the frontend or backend.
+
+## Validate
+
+```powershell
+npm.cmd run lint
+npm.cmd run build
+sam validate --lint --template-file template.yaml
+```
+
+## Deployment status
+
+The repository contains the frontend, Lambda handler, and SAM backend template. A live AWS deployment, public frontend URL, and end-to-end Bedrock request have not been verified. AWS deployment also requires the services and model access listed above to be enabled for the target AWS project.
+
+The API currently has no authentication or rate limiting. Restrict access appropriately before using it beyond a demo.
