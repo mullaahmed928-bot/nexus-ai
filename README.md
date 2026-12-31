@@ -31,7 +31,7 @@ The backend uses AWS SAM, API Gateway, and Amazon Bedrock.
    ```
 4. Copy the `AnalyzeEndpoint` output into `.env`:
    ```text
-   VITE_API_URL=https://YOUR_API_ID.execute-api.eu-north-1.amazonaws.com/analyze
+   VITE_API_URL=https://YOUR_API_ID.execute-api.us-east-1.amazonaws.com/analyze
    ```
 5. Start or build the frontend:
    ```powershell
