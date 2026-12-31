@@ -275,6 +275,15 @@ function App() {
               }}
               onOpenProject={openSavedProject}
             />
+          ) : ["Architecture", "Roadmap", "Risk Radar"].includes(active) ? (
+            <ProjectInsightsPage
+              section={active}
+              projects={savedProjectState.projects}
+              onAnalyze={() => {
+                setProjectToOpen(null);
+                setActive("AI Analyzer");
+              }}
+            />
           ) : (
             <>
 
@@ -532,6 +541,139 @@ function ProjectsPage({ projects, storageError, onNewProject, onOpenProject }) {
         <span>Powered by intelligence. Designed for builders.</span>
       </footer>
     </>
+  );
+}
+
+function ProjectInsightsPage({ section, projects, onAnalyze }) {
+  const [selectedProjectId, setSelectedProjectId] = useState(projects[0]?.id || "");
+  const selectedProject =
+    projects.find((project) => project.id === selectedProjectId) || projects[0];
+  const blueprint = selectedProject ? selectedProject.blueprint : null;
+  const pageDetails = {
+    Architecture: {
+      icon: Network,
+      description: "Review the technology stack and cloud services for a saved project."
+    },
+    Roadmap: {
+      icon: Route,
+      description: "Follow the implementation steps generated for a saved project."
+    },
+    "Risk Radar": {
+      icon: ShieldCheck,
+      description: "Review the risks and mitigations identified in a saved project."
+    }
+  }[section];
+  const Icon = pageDetails.icon;
+
+  return (
+    <>
+      <section className="welcome-section">
+        <div>
+          <div className="eyebrow">
+            <Icon size={14} />
+            {section.toUpperCase()}
+          </div>
+          <h1>{section} <span>insights.</span></h1>
+          <p>{pageDetails.description}</p>
+        </div>
+      </section>
+
+      {selectedProject ? (
+        <>
+          <div className="insights-controls">
+            <label htmlFor="insights-project">Saved project</label>
+            <select
+              id="insights-project"
+              value={selectedProject.id}
+              onChange={(event) => setSelectedProjectId(event.target.value)}
+            >
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>{project.name}</option>
+              ))}
+            </select>
+          </div>
+
+          {section === "Architecture" ? (
+            <div className="insights-grid">
+              <article className="insight-card">
+                <h2>Technology stack</h2>
+                {blueprint.technologyStack &&
+                typeof blueprint.technologyStack === "object" &&
+                !Array.isArray(blueprint.technologyStack) &&
+                Object.values(blueprint.technologyStack).some(
+                  (items) => Array.isArray(items) && items.length > 0
+                ) ? (
+                  <div className="technology-stack">
+                    {Object.entries(blueprint.technologyStack)
+                      .filter(([, items]) => Array.isArray(items) && items.length > 0)
+                      .map(([area, items]) => (
+                        <div className="technology-group" key={area}>
+                          <h3>{area.replace(/([A-Z])/g, " $1")}</h3>
+                          <InsightList items={items} emptyMessage="" />
+                        </div>
+                      ))}
+                  </div>
+                ) : (
+                  <p className="insight-empty-copy">No technology stack was included in this blueprint.</p>
+                )}
+              </article>
+              <article className="insight-card">
+                <h2>Cloud architecture</h2>
+                <InsightList
+                  items={blueprint.cloudArchitecture}
+                  emptyMessage="No cloud architecture recommendations were included."
+                />
+              </article>
+            </div>
+          ) : section === "Roadmap" ? (
+            <article className="insight-card roadmap-card">
+              <h2>Development strategy</h2>
+              <InsightList
+                items={blueprint.developmentStrategy}
+                ordered
+                emptyMessage="No development steps were included in this blueprint."
+              />
+            </article>
+          ) : (
+            <article className="insight-card roadmap-card">
+              <h2>Risks and mitigations</h2>
+              <InsightList
+                items={blueprint.risks}
+                emptyMessage="No risks were included in this blueprint."
+              />
+            </article>
+          )}
+        </>
+      ) : (
+        <div className="insights-empty-state">
+          <Icon size={28} />
+          <h2>No saved blueprints yet</h2>
+          <p>Analyze and save a project to see its {section.toLowerCase()} insights here.</p>
+          <button className="primary-button" onClick={onAnalyze}>
+            <Sparkles size={17} />
+            Analyze an idea
+          </button>
+        </div>
+      )}
+
+      <footer>
+        <span>© 2026 NEXUS AI. Built for innovators.</span>
+        <span>Powered by intelligence. Designed for builders.</span>
+      </footer>
+    </>
+  );
+}
+
+function InsightList({ items, ordered = false, emptyMessage }) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return <p className="insight-empty-copy">{emptyMessage}</p>;
+  }
+
+  const List = ordered ? "ol" : "ul";
+  return (
+    <List className="insight-list">
+      {items.map((item, index) => <li key={index}>{item}</li>)}
+    </List>
   );
 }
 
