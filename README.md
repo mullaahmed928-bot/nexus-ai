@@ -90,4 +90,4 @@ sam validate --lint --template-file template.yaml
 
 The repository contains the frontend, Lambda handler, and SAM backend template. A live AWS deployment, public frontend URL, and end-to-end Bedrock request have not been verified. AWS deployment also requires the services and model access listed above to be enabled for the target AWS project.
 
-The API currently has no authentication or rate limiting. Restrict access appropriately before using it beyond a demo.
+The SAM template adds stage-level HTTP API throttling (5 steady requests per second, burst 20). This is a best-effort guardrail, not authentication or a hard cost ceiling. A public demo should also use origin restrictions, AWS Budgets, and Bedrock usage monitoring. `amplify.yml` configures static frontend hosting.

@@ -21,6 +21,10 @@ Resources:
   NexusApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      StageName: $default
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 5
       CorsConfiguration:
         AllowOrigins:
           - "*"
