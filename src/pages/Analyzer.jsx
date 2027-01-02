@@ -1,4 +1,5 @@
 
+
 import { useState } from "react";
 import {
   Sparkles,
@@ -13,7 +14,7 @@ import {
   FolderKanban
 } from "lucide-react";
 
-import "./Analyzer.css";
+import "./Analyzer.css";const demoMode = new URLSearchParams(window.location.search).get("demo") === "1";function buildDemoBlueprint(idea, category, level) {  const projectIdea = idea.trim();  return {    problem: "The idea “" + projectIdea + "” needs a focused first release with a clear user problem and measurable outcome.",    solution: "Build a small " + category.toLowerCase() + " MVP that validates the main user workflow before expanding the product.",    targetUsers: ["People who face the problem described in the project idea", "The team validating the first release"],    technologyStack: {      frontend: ["React + Vite"],      api: ["Amazon API Gateway", "AWS Lambda"],      intelligence: ["Amazon Bedrock, when an AWS backend is configured"],      storage: ["Amazon DynamoDB"]    },    cloudArchitecture: [      "Amazon API Gateway receives analysis requests.",      "AWS Lambda validates input and coordinates analysis.",      "Amazon Bedrock can generate the blueprint after model access is configured.",      "Amazon DynamoDB can store project blueprints with a retention policy."    ],    developmentStrategy: [      "Define the first release around one user journey, suitable for a " + level.toLowerCase() + "-level build.",      "Build the React interface and validate the input and results experience.",      "Connect an authenticated, rate-limited AWS API and verify Bedrock access.",      "Deploy, monitor errors and usage, then improve from user feedback."    ],    risks: [      "Unclear scope can delay the first release; agree on a small MVP and acceptance criteria.",      "Model access and AWS account activation can block AI requests; verify permissions before launch.",      "Unrestricted public requests can increase costs; add authentication, throttling, and budget alerts."    ],    mvpFeatures: [      "Describe an idea and choose its category and builder experience.",      "Review a structured project blueprint.",      "Save and reopen a blueprint in this browser.",      "Explore architecture, roadmap, and risks for saved projects."    ]  };}
 
 export default function Analyzer({
   initialIdea = "",
@@ -61,8 +62,8 @@ export default function Analyzer({
 
     const apiUrl = import.meta.env.VITE_API_URL;
 
-    if (!apiUrl) {
-      setError("AI backend URL is missing. Set VITE_API_URL in your .env file and restart the dev server.");
+    if (demoMode) { setError(""); setResult(buildDemoBlueprint(idea, category, level)); setSaved(false); setSaveError(""); return; } if (!apiUrl) {
+      setError("Live AI analysis is not configured. Use the demo preview or set VITE_API_URL after deploying the AWS backend.");
       return;
     }
 
@@ -216,7 +217,7 @@ export default function Analyzer({
             ) : (
               <>
                 <Sparkles size={19} />
-                Generate AI Analysis
+                {demoMode ? "Generate demo blueprint" : "Generate AI Analysis"}
                 <ArrowRight size={18} />
               </>
             )}
@@ -224,7 +225,7 @@ export default function Analyzer({
 
           <p className="privacy-note">
             <Cloud size={14} />
-            AI processing will use our secure AWS backend.
+            {demoMode ? "Demo preview: this illustrative blueprint is created in your browser. It does not call AWS or Bedrock." : "Live AI analysis requires a deployed AWS API endpoint. See README for setup status."}
           </p>
 
         </form>
@@ -284,7 +285,7 @@ export default function Analyzer({
         <section className="analysis-results">
           <div className="result-heading">
             <Sparkles size={22} />
-            <h2>Your AI-generated project blueprint</h2>
+            <h2>{demoMode ? "Sample project blueprint · demo mode" : "Your AI-generated project blueprint"}</h2>
             <button
               className="save-project-button"
               type="button"
