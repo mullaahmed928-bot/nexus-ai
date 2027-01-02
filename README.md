@@ -47,16 +47,58 @@ Restart Vite after changing environment variables.
 
 The backend is prepared in the repository, but it has not been deployed. AWS CLI authentication succeeded earlier, while CloudFormation reported OptInRequired in ap-south-1. This is an AWS account or service activation issue; AWS credits do not automatically enable a service. Deployment can continue after AWS account activation and access to CloudFormation, S3, Lambda, API Gateway, and the Bedrock inference profile are available.
 
-The target model profile is apac.amazon.nova-micro-v1:0 in ap-south-1. From the repository root, build and deploy with:
+Prerequisites:
+
+- An activated AWS account with access to CloudFormation, S3, Lambda, API Gateway, and Amazon Bedrock in `ap-south-1`.
+- AWS CLI credentials for that account and AWS SAM CLI.
+- Access to the `apac.amazon.nova-micro-v1:0` Bedrock inference profile from `ap-south-1`.
+
+From the repository root, build and deploy with:
 
     sam build --template-file template.yaml
     sam deploy --config-file samconfig.toml
 
 After a successful deployment, retrieve the API endpoint from the stack outputs and configure VITE_API_URL for the frontend build. Do not put AWS credentials in this repository.
 
-## Submission status
+The SAM configuration sets the stack name to `nexus-ai` and Region to `ap-south-1`. The template uses the APAC Nova Micro inference profile by default. After a successful deployment, retrieve the analysis endpoint:
 
-- Source code: public in this GitHub repository.
-- GitHub Pages preview: public.
-- Interactive sample blueprint: available at the demo preview link above.
-- AWS-hosted frontend, deployed API, and real Bedrock request: not yet available because the AWS account/service activation error blocks deployment.
+```powershell
+aws cloudformation describe-stacks --stack-name nexus-ai --region ap-south-1 --query "Stacks[0].Outputs[?OutputKey=='AnalyzeEndpoint'].OutputValue" --output text
+```
+
+The default API origin is `http://localhost:5173`, which is suitable for local development. To host the frontend publicly, use the Amplify steps below, then redeploy the backend with the Amplify app URL as `AllowedOrigin`.
+
+## Host the frontend with AWS Amplify
+
+1. In the AWS Amplify console, create a web app and connect the public GitHub repository `mullaahmed928-bot/nexus-ai` on the `main` branch. Amplify uses the checked-in `amplify.yml` to install dependencies and build the Vite app.
+2. In the Amplify app's environment variables, set `VITE_API_URL` to the `AnalyzeEndpoint` output from the SAM stack. Save and redeploy the frontend.
+3. Copy the deployed Amplify URL. From the repository root, update API Gateway CORS to allow that exact URL:
+
+   ```powershell
+   sam deploy --config-file samconfig.toml --parameter-overrides "ParameterKey=AllowedOrigin,ParameterValue=https://YOUR_APP.amplifyapp.com"
+   ```
+
+   Replace the example with your Amplify app origin, without a trailing slash. The API response also uses this origin setting.
+4. Open the Amplify URL and use the analyzer. Keep `VITE_API_URL` set to the API's `AnalyzeEndpoint`; do not put AWS credentials or Bedrock keys in the frontend.
+
+For local development, set the returned API URL as `VITE_API_URL` in `.env.local`, then build the frontend:
+
+```powershell
+npm.cmd run build
+```
+
+The production frontend files are generated in `dist/`. A successful local build does not deploy the frontend or backend.
+
+## Validate
+
+```powershell
+npm.cmd run lint
+npm.cmd run build
+sam validate --lint --template-file template.yaml
+```
+
+## Deployment status
+
+The repository contains the frontend, Lambda handler, SAM backend template, and Amplify build configuration. A live AWS deployment, public frontend URL, and end-to-end Bedrock request have not been verified. AWS deployment requires an activated account and access to the services and inference profile listed above.
+
+The SAM template adds stage-level HTTP API throttling (5 steady requests per second, burst 20). This is a best-effort guardrail, not authentication or a hard cost ceiling. A public demo should also use origin restrictions, AWS Budgets, and Bedrock usage monitoring. `amplify.yml` configures static frontend hosting.
