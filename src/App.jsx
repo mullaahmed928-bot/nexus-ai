@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import Analyzer from "./pages/Analyzer";
+import { demoProject } from "./demoProject";
 import "./App.css";
 
 const savedProjectsKey = "nexus-ai.saved-projects";
@@ -58,11 +59,12 @@ function readSavedProjects() {
 }
 
 function App() {
-  const [active, setActive] = useState("Overview");
+  const demoRequested = new URLSearchParams(window.location.search).get("demo") === "1";
+  const [active, setActive] = useState(demoRequested ? "AI Analyzer" : "Overview");
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [idea, setIdea] = useState("");
+  const [idea, setIdea] = useState(demoRequested ? demoProject.idea : "");
   const [savedProjectState, setSavedProjectState] = useState(readSavedProjects);
-  const [projectToOpen, setProjectToOpen] = useState(null);
+  const [projectToOpen, setProjectToOpen] = useState(demoRequested ? demoProject : null);
   const allProjects = savedProjectState.projects;
   const analysisCount = allProjects.filter((project) => project.blueprint).length;
 
@@ -80,6 +82,13 @@ function App() {
     setProjectToOpen(null);
     setActive("AI Analyzer");
   };
+
+  function openDemoProject() {
+    setIdea(demoProject.idea);
+    setProjectToOpen(demoProject);
+    setActive("AI Analyzer");
+    setMobileMenu(false);
+  }
 
   function saveProject({ idea: projectIdea, category, level, blueprint }) {
     if (savedProjectState.loadError) {
@@ -219,9 +228,9 @@ function App() {
           </div>
 
           <div className="topbar-right">
-            <div className="status-indicator">
+            <div className={`status-indicator ${import.meta.env.VITE_API_URL ? "api-configured" : "preview-ready"}`}>
               <span />
-              System online
+              {import.meta.env.VITE_API_URL ? "API URL configured" : "Preview mode"}
             </div>
             <button
               className="icon-button"
@@ -244,6 +253,7 @@ function App() {
               initialCategory={projectToOpen ? projectToOpen.category : "Artificial Intelligence"}
               initialLevel={projectToOpen ? projectToOpen.level : "Intermediate"}
               initialResult={projectToOpen ? projectToOpen.blueprint : null}
+              initialSaved={Boolean(projectToOpen?.id)}
               onSaveProject={saveProject}
             />
           ) : active === "My Projects" ? (
@@ -333,6 +343,9 @@ function App() {
                   Cloud Finance
                 </button>
               </div>
+              <button className="demo-link" type="button" onClick={openDemoProject}>
+                Explore a complete sample blueprint <ArrowUpRight size={15} />
+              </button>
             </div>
 
             <div className="hero-visual">
@@ -421,6 +434,9 @@ function App() {
                 <button className="primary-button" onClick={() => setActive("AI Analyzer")}>
                   <Sparkles size={17} />
                   Start with an idea
+                </button>
+                <button className="text-button demo-empty-action" onClick={openDemoProject}>
+                  Explore the sample project <ArrowUpRight size={15} />
                 </button>
               </div>
             )}

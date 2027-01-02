@@ -228,6 +228,11 @@ nav {
   box-shadow: 0 0 9px #36d99c;
 }
 
+.status-indicator.preview-ready span {
+  background: #efb854;
+  box-shadow: 0 0 9px #efb854;
+}
+
 .icon-button {
   background: transparent;
   color: #aaa7c0;
@@ -406,6 +411,24 @@ nav {
   padding: 5px 9px;
   border-radius: 5px;
   font-size: 9px;
+}
+
+.demo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 0;
+  color: #c6b5ff;
+  background: transparent;
+  border: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.demo-link:hover,
+.demo-empty-action:hover {
+  color: #ffffff;
 }
 
 .hero-visual {
@@ -780,6 +803,10 @@ nav {
 
 .insights-empty-state .primary-button {
   margin-top: 8px;
+}
+
+.demo-empty-action {
+  margin-top: 3px;
 }
 
 .bottom-grid {

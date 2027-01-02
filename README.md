@@ -11,6 +11,12 @@ Open the sample link, choose AI Analyzer in the app navigation, describe an idea
 
 The public preview is hosted by GitHub Pages. The AWS backend is not deployed yet, so the standard analyzer cannot make live AI requests.
 
+## Judge quick start
+
+Run the project and open `http://localhost:5173/?demo=1` to enter the complete sample walkthrough. The bundled SkillBridge blueprint demonstrates the analyzer, saved projects, architecture, roadmap, and risk views without sending a request to AWS. It is labeled as sample content so it cannot be mistaken for a live Bedrock response.
+
+The live AI path requires the AWS backend described below. A public AWS URL and a completed Bedrock request have not been verified yet.
+
 ## Features
 
 - Turn an idea into a structured blueprint with a problem, solution, target users, technology stack, architecture, development strategy, risks, and MVP features.
@@ -19,7 +25,19 @@ The public preview is hosted by GitHub Pages. The AWS backend is not deployed ye
 - Search saved projects by name, category, status, or idea.
 - Use a clearly labeled demo preview when no live AI endpoint is configured.
 
-Saved projects use browser localStorage; they are not synced between browsers or devices.
+Saved projects use browser `localStorage`; they are not synced between browsers or devices.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  User --> Web["React + Vite frontend"]
+  Web -->|POST /analyze| API["Amazon API Gateway HTTP API"]
+  API --> Lambda["AWS Lambda"]
+  Lambda --> Bedrock["Amazon Bedrock Converse API"]
+  Web -->|Save projects| Local["Browser localStorage"]
+  Web -.->|Judge preview| Demo["Bundled sample blueprint"]
+```
 
 ## Technology
 
@@ -37,7 +55,7 @@ Prerequisites: Node.js and npm.
     npm.cmd install
     npm.cmd run dev
 
-For an interactive local demo, add ?demo=1 to the local Vite URL. Without demo mode, live analysis requires VITE_API_URL to point to a deployed API endpoint. Create an ignored local .env.local file with:
+The bundled sample walkthrough works without AWS. Live AI analysis requires `VITE_API_URL` to point to a deployed API endpoint. Create a local `.env.local` file (ignored by Git) containing:
 
     VITE_API_URL=https://YOUR_API_ID.execute-api.ap-south-1.amazonaws.com/analyze
 
@@ -97,8 +115,10 @@ npm.cmd run build
 sam validate --lint --template-file template.yaml
 ```
 
+GitHub Actions also runs the frontend lint and production build for pushes and pull requests.
+
 ## Deployment status
 
-The repository contains the frontend, Lambda handler, SAM backend template, and Amplify build configuration. A live AWS deployment, public frontend URL, and end-to-end Bedrock request have not been verified. AWS deployment requires an activated account and access to the services and inference profile listed above.
+The repository contains the frontend, Lambda handler, SAM backend template, Amplify build configuration, automated frontend checks, and a labeled sample walkthrough for review. A live AWS deployment, public frontend URL, and end-to-end Bedrock request have not been verified. AWS deployment requires an activated account and access to the services and inference profile listed above.
 
 The SAM template adds stage-level HTTP API throttling (5 steady requests per second, burst 20). This is a best-effort guardrail, not authentication or a hard cost ceiling. A public demo should also use origin restrictions, AWS Budgets, and Bedrock usage monitoring. `amplify.yml` configures static frontend hosting.

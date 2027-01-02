@@ -14,13 +14,15 @@ import {
   FolderKanban
 } from "lucide-react";
 
-import "./Analyzer.css";const demoMode = new URLSearchParams(window.location.search).get("demo") === "1";function buildDemoBlueprint(idea, category, level) {  const projectIdea = idea.trim();  return {    problem: "The idea “" + projectIdea + "” needs a focused first release with a clear user problem and measurable outcome.",    solution: "Build a small " + category.toLowerCase() + " MVP that validates the main user workflow before expanding the product.",    targetUsers: ["People who face the problem described in the project idea", "The team validating the first release"],    technologyStack: {      frontend: ["React + Vite"],      api: ["Amazon API Gateway", "AWS Lambda"],      intelligence: ["Amazon Bedrock, when an AWS backend is configured"],      storage: ["Amazon DynamoDB"]    },    cloudArchitecture: [      "Amazon API Gateway receives analysis requests.",      "AWS Lambda validates input and coordinates analysis.",      "Amazon Bedrock can generate the blueprint after model access is configured.",      "Amazon DynamoDB can store project blueprints with a retention policy."    ],    developmentStrategy: [      "Define the first release around one user journey, suitable for a " + level.toLowerCase() + "-level build.",      "Build the React interface and validate the input and results experience.",      "Connect an authenticated, rate-limited AWS API and verify Bedrock access.",      "Deploy, monitor errors and usage, then improve from user feedback."    ],    risks: [      "Unclear scope can delay the first release; agree on a small MVP and acceptance criteria.",      "Model access and AWS account activation can block AI requests; verify permissions before launch.",      "Unrestricted public requests can increase costs; add authentication, throttling, and budget alerts."    ],    mvpFeatures: [      "Describe an idea and choose its category and builder experience.",      "Review a structured project blueprint.",      "Save and reopen a blueprint in this browser.",      "Explore architecture, roadmap, and risks for saved projects."    ]  };}
+import { demoProject } from "../demoProject";
+import "./Analyzer.css";
 
 export default function Analyzer({
   initialIdea = "",
   initialCategory = "Artificial Intelligence",
   initialLevel = "Intermediate",
   initialResult = null,
+  initialSaved = false,
   onSaveProject
 }) {
   const [idea, setIdea] = useState(initialIdea);
@@ -29,12 +31,15 @@ export default function Analyzer({
   const [result, setResult] = useState(initialResult);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(Boolean(initialResult));
+  const [saved, setSaved] = useState(Boolean(initialResult && initialSaved));
   const [saveError, setSaveError] = useState("");
+  const hasApiUrl = Boolean(import.meta.env.VITE_API_URL);
+  const isDemoResult = Boolean(result?.demo);
 
   function resetResult() {
     setResult(null);
     setSaved(false);
+    setError("");
     setSaveError("");
   }
 
@@ -62,8 +67,8 @@ export default function Analyzer({
 
     const apiUrl = import.meta.env.VITE_API_URL;
 
-    if (demoMode) { setError(""); setResult(buildDemoBlueprint(idea, category, level)); setSaved(false); setSaveError(""); return; } if (!apiUrl) {
-      setError("Live AI analysis is not configured. Use the demo preview or set VITE_API_URL after deploying the AWS backend.");
+    if (!apiUrl) {
+      setError("Live Bedrock analysis is not deployed yet. Explore the sample blueprint to see the full experience.");
       return;
     }
 
@@ -123,6 +128,12 @@ export default function Analyzer({
             Give your idea a direction. Let AI transform it
             into a structured development blueprint.
           </p>
+          <div className={`backend-status ${hasApiUrl ? "configured" : "preview"}`} role="status">
+            <span />
+            {hasApiUrl
+              ? "Backend URL configured · availability is checked when you analyze"
+              : "Preview mode · live Bedrock backend is not connected"}
+          </div>
         </div>
 
         <div className="analyzer-symbol">
@@ -217,15 +228,34 @@ export default function Analyzer({
             ) : (
               <>
                 <Sparkles size={19} />
-                {demoMode ? "Generate demo blueprint" : "Generate AI Analysis"}
+                {hasApiUrl ? "Generate AI Analysis" : "Live AI not connected"}
                 <ArrowRight size={18} />
               </>
             )}
           </button>
 
+          <button
+            className="demo-button"
+            type="button"
+            onClick={() => {
+              setIdea(demoProject.idea);
+              setCategory(demoProject.category);
+              setLevel(demoProject.level);
+              setResult(demoProject.blueprint);
+              setSaved(false);
+              setError("");
+              setSaveError("");
+            }}
+          >
+            <BrainCircuit size={17} />
+            Open sample blueprint
+          </button>
+
           <p className="privacy-note">
             <Cloud size={14} />
-            {demoMode ? "Demo preview: this illustrative blueprint is created in your browser. It does not call AWS or Bedrock." : "Live AI analysis requires a deployed AWS API endpoint. See README for setup status."}
+            {hasApiUrl
+              ? "Analysis requests are sent to the configured AWS backend."
+              : "Preview mode makes no request to AWS and uses clearly labeled sample content."}
           </p>
 
         </form>
@@ -285,7 +315,8 @@ export default function Analyzer({
         <section className="analysis-results">
           <div className="result-heading">
             <Sparkles size={22} />
-            <h2>{demoMode ? "Sample project blueprint · demo mode" : "Your AI-generated project blueprint"}</h2>
+            <h2>{isDemoResult ? "Sample project blueprint" : "Your AI-generated project blueprint"}</h2>
+            {isDemoResult && <span className="sample-badge">Illustrative preview · not generated live</span>}
             <button
               className="save-project-button"
               type="button"

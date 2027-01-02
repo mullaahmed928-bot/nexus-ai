@@ -40,6 +40,29 @@
   line-height: 1.7;
 }
 
+.backend-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: #a7a3bb;
+  font-size: 10px;
+}
+
+.backend-status span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #efb854;
+  box-shadow: 0 0 8px #efb85466;
+}
+
+.backend-status.configured span {
+  background: #57d8ad;
+  box-shadow: 0 0 8px #57d8ad66;
+}
+
 .analyzer-symbol {
   width: 75px;
   height: 75px;
@@ -138,6 +161,29 @@
 .analyze-button:disabled {
   opacity: .65;
   cursor: wait;
+}
+
+.demo-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  color: #d4c7ff;
+  background: #211c35;
+  border: 1px solid #514273;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  transition: .2s;
+}
+
+.demo-button:hover {
+  color: #fff;
+  border-color: #977ce0;
+  background: #2b2346;
 }
 
 .spin {
@@ -244,6 +290,16 @@
   font: 600 16px 'Space Grotesk', sans-serif;
   color: white;
   margin: 0;
+}
+
+.sample-badge {
+  padding: 5px 8px;
+  color: #e9dcae;
+  background: #5c4a1d44;
+  border: 1px solid #a4863c66;
+  border-radius: 999px;
+  font-size: 9px;
+  line-height: 1.4;
 }
 
 .save-project-button {
