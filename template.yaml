@@ -5,11 +5,12 @@ Description: Nexus AI Amazon Bedrock analysis backend
 Parameters:
   BedrockModelId:
     Type: String
-    Default: anthropic.claude-sonnet-4-5-20250929-v1:0
-    Description: Bedrock foundation model ID enabled in the selected region
+    Default: apac.amazon.nova-micro-v1:0
+    Description: Bedrock foundation model or inference profile ID enabled in the selected region
   AllowedOrigin:
     Type: String
-    Default: "*"
+    Default: http://localhost:5173
+    Description: Exact origin allowed to call the API, with no trailing slash
 
 Globals:
   Function:
@@ -27,7 +28,7 @@ Resources:
         ThrottlingRateLimit: 5
       CorsConfiguration:
         AllowOrigins:
-          - "*"
+          - !Ref AllowedOrigin
         AllowHeaders:
           - Content-Type
         AllowMethods:
